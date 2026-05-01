@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: ClinicaMediCare_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: azagost79
+      MYSQL_DATABASE: ClinicaMediCare
+    ports:
+      - '3306:3306'
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pazagost79" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ClinicaMediCare_api
+    restart: always
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_PASSWORD: azagost79
+      DB_USERNAME: root
+      JWT_SECRET: ${JWT_SECRET}
+    volumes:
+      - ./static:/app/static
+
+volumes:
+  mysql_data:
